@@ -36,7 +36,7 @@
       textColor: '文字颜色', cardColor: '卡片颜色', opacity: '透明度',
       followTheme: '跟随主题', resetPosition: '恢复默认位置', reset: '恢复全部默认', settings: '显示设置',
       minimize: '缩小为信息图标', restore: '恢复面板', drag: '拖动面板', miniRemaining: '剩余额度',
-      usageTitle: 'Work / Codex 剩余额度', clickRefresh: '点击卡片立即刷新。',
+      usageTitle: 'Work / Codex 剩余额度', usageTitleClaude: 'Claude 剩余额度', clickRefresh: '点击卡片立即刷新。',
       readError: '暂时读取不到额度', retry: '点击卡片重试。'
     },
     en: {
@@ -45,7 +45,7 @@
       textColor: 'Text color', cardColor: 'Card color', opacity: 'Opacity',
       followTheme: 'Follow theme', resetPosition: 'Reset position', reset: 'Reset all', settings: 'Display settings',
       minimize: 'Minimize to status icon', restore: 'Restore panel', drag: 'Drag panel', miniRemaining: 'remaining',
-      usageTitle: 'Work / Codex remaining quota', clickRefresh: 'Click the card to refresh.',
+      usageTitle: 'Work / Codex remaining quota', usageTitleClaude: 'Claude remaining quota', clickRefresh: 'Click the card to refresh.',
       readError: 'Unable to read quota right now', retry: 'Click the card to retry.'
     }
   };
@@ -600,7 +600,7 @@
     if (payload) {
       widget.classList.remove('yy-cum-loading');
       const plan = payload.plan_type ? ` · ${payload.plan_type}` : '';
-      widget.title = `${t('usageTitle')}${plan}. ${t('clickRefresh')}`;
+      widget.title = `${t(payload.site === 'claude' ? 'usageTitleClaude' : 'usageTitle')}${plan}. ${t('clickRefresh')}`;
     } else if (lastError) widget.title = `${t('readError')}: ${lastError}\n${t('retry')}`;
   }
 

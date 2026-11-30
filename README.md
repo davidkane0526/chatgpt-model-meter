@@ -1,8 +1,18 @@
-# 模型 · 额度监测 for ChatGPT v0.9.0-mod
+# 模型 · 额度监测 for ChatGPT & Claude v0.10.0-claude-preview
 
 > 基于 `pfz14/chatgpt-model-meter` v0.7.4 修改。非官方第三方扩展，与 OpenAI 无隶属、合作或官方认可关系。
 
 在 chatgpt.com 左上角显示 Work / Codex 的 5 小时、7 天剩余额度，并显示请求模型与服务端 STE 遥测报告的模型标识。v0.9.0 新增页面连接保活与“消息发送超时，请重试”自动恢复。
+
+## v0.10.0（预览）：claude.ai 支持
+
+在 claude.ai 上复用同一个可拖动面板 / 额度胶囊，显示 Claude 的 5 小时与 7 天额度，以及当前对话的模型。
+
+- **额度**：`claude-usage.js` 读取同源接口 `GET /api/organizations` 与 `GET /api/organizations/{uuid}/usage`，把 `five_hour` / `seven_day`（缺失时回退到 `limits[]`）转换成与 ChatGPT 版相同的数据格式交给 `widget.js`。只用浏览器已有的 cookie，不截获任何请求头，不修改页面 `fetch`。
+- **模型**：claude.ai 发消息走二进制 Connect-RPC 流，因此不抓流量，而是读取 `GET /api/organizations/{org}/chat_conversations/{id}` 中的 `model`、`settings.effort_level`、`thinking_mode`，显示为如 `Opus 5.5 · 中等 · 思考 自动`。如果输入框的模型选择器已切换到别的模型，会额外显示 `→ 选择器标签`，表示下一条消息将使用的模型。
+- **刷新**：每 60 秒、页面回到前台、以及检测到一条回复生成结束（`data-is-streaming` 由 true 变 false）后刷新额度和模型。
+- Claude 侧没有 ChatGPT 那种自动路由与 STE 遥测，所以不做 req / run 一致性判定；连接保活与超时恢复模块暂不在 claude.ai 启用。
+- 以上接口均为 claude.ai 私有接口，字段可能随时变化；`tests/claude.test.cjs` 用与 2026-11-30 实测一致的字段结构做回归。
 
 ## v0.9.0：连接保活与发送超时自动恢复
 
