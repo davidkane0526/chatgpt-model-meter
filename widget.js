@@ -210,8 +210,8 @@
 
   function clampPosition(left, top) {
     const rect = widget?.getBoundingClientRect();
-    const width = rect?.width || (currentLayout.minimized ? 98 : 304);
-    const height = rect?.height || (currentLayout.minimized ? 48 : 110);
+    const width = rect?.width || (currentLayout.minimized ? 104 : 304);
+    const height = rect?.height || (currentLayout.minimized ? 44 : 110);
     const margin = 6;
     return {
       left: clamp(Math.round(left), margin, Math.max(margin, window.innerWidth - width - margin)),
@@ -330,16 +330,15 @@
       #${WIDGET_ID}[data-auto-hide="true"]:not(:hover):not(.yy-cum-settings-open):not(.yy-cum-hover-buffer):not([data-minimized="true"])>.yy-cum-row,
       #${WIDGET_ID}[data-auto-hide="true"]:not(:hover):not(.yy-cum-settings-open):not(.yy-cum-hover-buffer):not([data-minimized="true"])>.yy-mum-block,
       #${WIDGET_ID}[data-auto-hide="true"]:not(:hover):not(.yy-cum-settings-open):not(.yy-cum-hover-buffer):not([data-minimized="true"]) .yy-cum-header-actions{display:none!important}
-      #${WIDGET_ID} .yy-cum-mini-button{display:none;width:100%;height:100%;border:0;padding:4px 7px 4px 6px;border-radius:inherit;background:transparent;color:inherit;touch-action:none;cursor:grab;font:inherit;box-sizing:border-box;grid-template-columns:28px 1fr;align-items:center;gap:6px;text-align:left}
-      #${WIDGET_ID} .yy-cum-mini-gauge{--yy-mini-pct:0%;position:relative;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(currentColor var(--yy-mini-pct),color-mix(in srgb,currentColor 13%,transparent) 0);opacity:.88}
-      #${WIDGET_ID} .yy-cum-mini-gauge::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--yy-card-bg)}
-      #${WIDGET_ID} .yy-cum-mini-gauge-dot{position:relative;z-index:1;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.86}
-      #${WIDGET_ID} .yy-cum-mini-copy{min-width:0;display:grid;gap:1px;line-height:1.05;font-variant-numeric:tabular-nums}
-      #${WIDGET_ID} .yy-cum-mini-line{display:flex;align-items:baseline;justify-content:space-between;gap:5px;white-space:nowrap}
-      #${WIDGET_ID} .yy-cum-mini-label{font-size:10px;font-weight:700;opacity:.62;letter-spacing:.01em}
-      #${WIDGET_ID} .yy-cum-mini-value{font-size:11px;font-weight:760;opacity:.96}
-      #${WIDGET_ID} .yy-cum-mini-line.secondary .yy-cum-mini-label,#${WIDGET_ID} .yy-cum-mini-line.secondary .yy-cum-mini-value{font-size:9px;opacity:.55}
-      #${WIDGET_ID}[data-minimized="true"]{width:98px;height:48px;padding:0;border-radius:14px}
+      #${WIDGET_ID} .yy-cum-mini-button{display:none;width:100%;height:100%;border:0;padding:0 12px 0 9px;border-radius:inherit;background:transparent;color:inherit;opacity:1;touch-action:none;cursor:grab;font:inherit;font-family:var(--yy-font-family);box-sizing:border-box;grid-template-columns:24px auto;align-items:center;justify-content:start;column-gap:9px;text-align:left}
+      #${WIDGET_ID} .yy-cum-mini-gauge{--yy-mini-pct:0%;--yy-mini-color:currentColor;width:24px;height:24px;border-radius:50%;background:conic-gradient(var(--yy-mini-color) var(--yy-mini-pct),color-mix(in srgb,currentColor 14%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
+      #${WIDGET_ID} .yy-cum-mini-gauge-dot{display:none}
+      #${WIDGET_ID} .yy-cum-mini-copy{display:grid;grid-template-columns:auto auto;column-gap:8px;row-gap:1px;align-items:baseline;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+      #${WIDGET_ID} .yy-cum-mini-line{display:contents}
+      #${WIDGET_ID} .yy-cum-mini-label{font-size:10.5px;font-weight:600;opacity:.5;letter-spacing:.02em}
+      #${WIDGET_ID} .yy-cum-mini-value{font-size:12.5px;font-weight:650;text-align:right;letter-spacing:-.01em}
+      #${WIDGET_ID} .yy-cum-mini-line.secondary .yy-cum-mini-value{font-weight:600;opacity:.62}
+      #${WIDGET_ID}[data-minimized="true"]{width:auto;min-width:96px;height:44px;padding:0;border-radius:22px}
       #${WIDGET_ID}[data-minimized="true"]>.yy-cum-header,#${WIDGET_ID}[data-minimized="true"]>.yy-cum-row,#${WIDGET_ID}[data-minimized="true"]>.yy-mum-block,#${WIDGET_ID}[data-minimized="true"]>.yy-cum-settings-panel{display:none!important}
       #${WIDGET_ID}[data-minimized="true"]>.yy-cum-mini-button{display:grid}
       #${WIDGET_ID} .yy-cum-settings-panel{position:absolute;top:calc(100% + 8px);left:0;width:304px;box-sizing:border-box;padding:12px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(250,250,250,.98);color:#181818;box-shadow:0 8px 24px rgba(0,0,0,.16);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;line-height:1.2}
@@ -583,7 +582,12 @@
     if (miniWeekly) miniWeekly.textContent = weekText;
 
     const fiveRemaining = remainingPercent(fiveHour);
-    if (miniGauge) miniGauge.style.setProperty('--yy-mini-pct', `${fiveRemaining == null ? 0 : fiveRemaining}%`);
+    if (miniGauge) {
+      miniGauge.style.setProperty('--yy-mini-pct', `${fiveRemaining == null ? 0 : fiveRemaining}%`);
+      // Low 5h quota tints the ring; otherwise it follows the text color.
+      const level = fiveRemaining == null ? '' : fiveRemaining <= 15 ? '#dc2626' : fiveRemaining <= 35 ? '#d97706' : '';
+      if (level) miniGauge.style.setProperty('--yy-mini-color', level); else miniGauge.style.removeProperty('--yy-mini-color');
+    }
 
     const details = [`5h ${fiveText}`, `7d ${weekText}`].join(' · ');
     miniButton.title = `${details} ${t('miniRemaining')} · ${t('restore')}`;
