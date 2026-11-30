@@ -330,9 +330,10 @@
       #${WIDGET_ID}[data-auto-hide="true"]:not(:hover):not(.yy-cum-settings-open):not(.yy-cum-hover-buffer):not([data-minimized="true"])>.yy-cum-row,
       #${WIDGET_ID}[data-auto-hide="true"]:not(:hover):not(.yy-cum-settings-open):not(.yy-cum-hover-buffer):not([data-minimized="true"])>.yy-mum-block,
       #${WIDGET_ID}[data-auto-hide="true"]:not(:hover):not(.yy-cum-settings-open):not(.yy-cum-hover-buffer):not([data-minimized="true"]) .yy-cum-header-actions{display:none!important}
-      #${WIDGET_ID} .yy-cum-mini-button{display:none;width:100%;height:100%;border:0;padding:0 12px 0 9px;border-radius:inherit;background:transparent;color:inherit;opacity:1;touch-action:none;cursor:grab;font:inherit;font-family:var(--yy-font-family);box-sizing:border-box;grid-template-columns:24px auto;align-items:center;justify-content:start;column-gap:9px;text-align:left}
-      #${WIDGET_ID} .yy-cum-mini-gauge{--yy-mini-pct:0%;--yy-mini-color:currentColor;width:24px;height:24px;border-radius:50%;background:conic-gradient(var(--yy-mini-color) var(--yy-mini-pct),color-mix(in srgb,currentColor 14%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
-      #${WIDGET_ID} .yy-cum-mini-gauge-dot{display:none}
+      #${WIDGET_ID} .yy-cum-mini-button{display:none;width:100%;height:100%;border:0;padding:0 12px 0 9px;border-radius:inherit;background:transparent;color:inherit;opacity:.68;touch-action:none;cursor:grab;font:inherit;font-family:var(--yy-font-family);box-sizing:border-box;grid-template-columns:26px auto;align-items:center;justify-content:start;column-gap:9px;text-align:left}
+      #${WIDGET_ID} .yy-cum-mini-gauge{--yy-mini-pct:0%;--yy-mini-color:currentColor;position:relative;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--yy-mini-color) var(--yy-mini-pct),color-mix(in srgb,currentColor 13%,transparent) 0);opacity:.88}
+      #${WIDGET_ID} .yy-cum-mini-gauge::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--yy-card-bg)}
+      #${WIDGET_ID} .yy-cum-mini-gauge-dot{position:relative;z-index:1;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.86}
       #${WIDGET_ID} .yy-cum-mini-copy{display:grid;grid-template-columns:auto auto;column-gap:8px;row-gap:1px;align-items:baseline;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
       #${WIDGET_ID} .yy-cum-mini-line{display:contents}
       #${WIDGET_ID} .yy-cum-mini-label{font-size:10.5px;font-weight:600;opacity:.5;letter-spacing:.02em}
