@@ -112,15 +112,44 @@
     return `${minutes}m`;
   }
 
-  function row(label) {
-    const el = document.createElement('div');
-    el.className = 'yy-cum-row';
-    el.innerHTML = `
-      <span class="yy-cum-label">${label}</span>
-      <span class="yy-cum-track"><span class="yy-cum-fill"></span></span>
-      <span class="yy-cum-percent">--</span>
-      <span class="yy-cum-reset">--</span>`;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function buildNode(el, attrs, children) {
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null) continue;
+        if (k === 'className') el.className = v;
+        else if (k === 'textContent') el.textContent = v;
+        else el.setAttribute(k, String(v));
+      }
+    }
+    for (const child of children) {
+      if (child == null) continue;
+      el.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+    }
     return el;
+  }
+
+  const createEl = (tag, attrs = null, ...children) => buildNode(document.createElement(tag), attrs, children);
+  const createSvgEl = (tag, attrs = null, ...children) => buildNode(document.createElementNS(SVG_NS, tag), attrs, children);
+
+  function defaultSiteTitle() {
+    const host = typeof location !== 'undefined' ? String(location.hostname || '') : '';
+    if (host === 'gemini.google.com') return 'Gemini';
+    if (host === 'claude.ai') return 'Claude';
+    return 'Work / Codex';
+  }
+
+  function row(label) {
+    // 使用纯 DOM API 构建节点，避免 Trusted Types 页面（如 gemini.google.com）拦截 innerHTML。
+    return createEl(
+      'div',
+      { className: 'yy-cum-row' },
+      createEl('span', { className: 'yy-cum-label', textContent: label }),
+      createEl('span', { className: 'yy-cum-track' }, createEl('span', { className: 'yy-cum-fill' })),
+      createEl('span', { className: 'yy-cum-percent', textContent: '--' }),
+      createEl('span', { className: 'yy-cum-reset', textContent: '--' })
+    );
   }
 
   function hexToRgb(hex) {
@@ -247,24 +276,64 @@
   }
 
   function buildSettingsPanel() {
-    const panel = document.createElement('div');
-    panel.className = 'yy-cum-settings-panel';
+    const settingLine = (i18nKey, extraClass, ...controls) => createEl(
+      'label',
+      { className: extraClass ? `yy-cum-setting-line ${extraClass}` : 'yy-cum-setting-line' },
+      createEl('span', { 'data-i18n': i18nKey }),
+      ...controls
+    );
+
+    const panel = createEl(
+      'div',
+      { className: 'yy-cum-settings-panel', hidden: '' },
+      createEl('div', { className: 'yy-cum-settings-title', 'data-i18n': 'settingsTitle' }),
+      settingLine(
+        'language',
+        '',
+        createEl(
+          'select',
+          { 'data-setting': 'language' },
+          createEl('option', { value: 'auto', textContent: 'Auto' }),
+          createEl('option', { value: 'zh', textContent: '中文' }),
+          createEl('option', { value: 'en', textContent: 'English' })
+        )
+      ),
+      settingLine('modelRouting', 'yy-cum-setting-toggle-line', createEl('input', { 'data-setting': 'showModelRoute', type: 'checkbox' })),
+      settingLine('autoHide', 'yy-cum-setting-toggle-line', createEl('input', { 'data-setting': 'defaultHidden', type: 'checkbox' })),
+      settingLine(
+        'font',
+        '',
+        createEl(
+          'select',
+          { 'data-setting': 'fontFamily' },
+          createEl('option', { value: 'system', 'data-i18n': 'system' }),
+          createEl('option', { value: 'serif', 'data-i18n': 'serif' }),
+          createEl('option', { value: 'mono', 'data-i18n': 'mono' })
+        )
+      ),
+      settingLine(
+        'size',
+        'yy-cum-setting-range-line',
+        createEl('input', { 'data-setting': 'fontSize', type: 'range', min: '11', max: '18', step: '1' }),
+        createEl('span', { className: 'yy-cum-setting-value', 'data-role': 'fontSizeValue' })
+      ),
+      settingLine('textColor', '', createEl('input', { 'data-setting': 'textColor', type: 'color' })),
+      settingLine('cardColor', '', createEl('input', { 'data-setting': 'cardColor', type: 'color' })),
+      settingLine(
+        'opacity',
+        'yy-cum-setting-range-line',
+        createEl('input', { 'data-setting': 'cardOpacity', type: 'range', min: '20', max: '100', step: '1' }),
+        createEl('span', { className: 'yy-cum-setting-value', 'data-role': 'cardOpacityValue' })
+      ),
+      createEl(
+        'div',
+        { className: 'yy-cum-settings-actions' },
+        createEl('button', { type: 'button', 'data-action': 'theme-default', 'data-i18n': 'followTheme' }),
+        createEl('button', { type: 'button', 'data-action': 'reset-position', 'data-i18n': 'resetPosition' }),
+        createEl('button', { type: 'button', 'data-action': 'reset-all', 'data-i18n': 'reset' })
+      )
+    );
     panel.hidden = true;
-    panel.innerHTML = `
-      <div class="yy-cum-settings-title" data-i18n="settingsTitle"></div>
-      <label class="yy-cum-setting-line"><span data-i18n="language"></span><select data-setting="language"><option value="auto">Auto</option><option value="zh">中文</option><option value="en">English</option></select></label>
-      <label class="yy-cum-setting-line yy-cum-setting-toggle-line"><span data-i18n="modelRouting"></span><input data-setting="showModelRoute" type="checkbox"></label>
-      <label class="yy-cum-setting-line yy-cum-setting-toggle-line"><span data-i18n="autoHide"></span><input data-setting="defaultHidden" type="checkbox"></label>
-      <label class="yy-cum-setting-line"><span data-i18n="font"></span><select data-setting="fontFamily"><option value="system" data-i18n="system"></option><option value="serif" data-i18n="serif"></option><option value="mono" data-i18n="mono"></option></select></label>
-      <label class="yy-cum-setting-line yy-cum-setting-range-line"><span data-i18n="size"></span><input data-setting="fontSize" type="range" min="11" max="18" step="1"><span class="yy-cum-setting-value" data-role="fontSizeValue"></span></label>
-      <label class="yy-cum-setting-line"><span data-i18n="textColor"></span><input data-setting="textColor" type="color"></label>
-      <label class="yy-cum-setting-line"><span data-i18n="cardColor"></span><input data-setting="cardColor" type="color"></label>
-      <label class="yy-cum-setting-line yy-cum-setting-range-line"><span data-i18n="opacity"></span><input data-setting="cardOpacity" type="range" min="20" max="100" step="1"><span class="yy-cum-setting-value" data-role="cardOpacityValue"></span></label>
-      <div class="yy-cum-settings-actions">
-        <button type="button" data-action="theme-default" data-i18n="followTheme"></button>
-        <button type="button" data-action="reset-position" data-i18n="resetPosition"></button>
-        <button type="button" data-action="reset-all" data-i18n="reset"></button>
-      </div>`;
 
     panel.addEventListener('click', (e) => e.stopPropagation());
     panel.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -364,27 +433,63 @@
     root.id = WIDGET_ID;
     root.className = 'yy-cum-loading';
 
-    const header = document.createElement('div');
-    header.className = 'yy-cum-header';
-    header.innerHTML = `
-      <span class="yy-cum-title">Work / Codex</span>
-      <span class="yy-cum-header-actions">
-        <button class="yy-cum-icon-button yy-cum-minimize-button" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
-        <button class="yy-cum-icon-button yy-cum-settings-button" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.15"></circle><path d="M10.32 5.26L10.49 2.98A9.15 9.15 0 0 1 13.51 2.98L13.68 5.26A6.95 6.95 0 0 1 15.58 6.04L17.31 4.55A9.15 9.15 0 0 1 19.45 6.69L17.96 8.42A6.95 6.95 0 0 1 18.74 10.32L21.02 10.49A9.15 9.15 0 0 1 21.02 13.51L18.74 13.68A6.95 6.95 0 0 1 17.96 15.58L19.45 17.31A9.15 9.15 0 0 1 17.31 19.45L15.58 17.96A6.95 6.95 0 0 1 13.68 18.74L13.51 21.02A9.15 9.15 0 0 1 10.49 21.02L10.32 18.74A6.95 6.95 0 0 1 8.42 17.96L6.69 19.45A9.15 9.15 0 0 1 4.55 17.31L6.04 15.58A6.95 6.95 0 0 1 5.26 13.68L2.98 13.51A9.15 9.15 0 0 1 2.98 10.49L5.26 10.32A6.95 6.95 0 0 1 6.04 8.42L4.55 6.69A9.15 9.15 0 0 1 6.69 4.55L8.42 6.04A6.95 6.95 0 0 1 10.32 5.26Z"></path></svg></button>
-      </span>`;
+    const header = createEl(
+      'div',
+      { className: 'yy-cum-header' },
+      createEl('span', { className: 'yy-cum-title', textContent: defaultSiteTitle() }),
+      createEl(
+        'span',
+        { className: 'yy-cum-header-actions' },
+        createEl(
+          'button',
+          { className: 'yy-cum-icon-button yy-cum-minimize-button', type: 'button' },
+          createSvgEl(
+            'svg',
+            { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round' },
+            createSvgEl('path', { d: 'M6 12h12' })
+          )
+        ),
+        createEl(
+          'button',
+          { className: 'yy-cum-icon-button yy-cum-settings-button', type: 'button', 'aria-expanded': 'false' },
+          createSvgEl(
+            'svg',
+            { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
+            createSvgEl('circle', { cx: '12', cy: '12', r: '3.15' }),
+            createSvgEl('path', { d: 'M10.32 5.26L10.49 2.98A9.15 9.15 0 0 1 13.51 2.98L13.68 5.26A6.95 6.95 0 0 1 15.58 6.04L17.31 4.55A9.15 9.15 0 0 1 19.45 6.69L17.96 8.42A6.95 6.95 0 0 1 18.74 10.32L21.02 10.49A9.15 9.15 0 0 1 21.02 13.51L18.74 13.68A6.95 6.95 0 0 1 17.96 15.58L19.45 17.31A9.15 9.15 0 0 1 17.31 19.45L15.58 17.96A6.95 6.95 0 0 1 13.68 18.74L13.51 21.02A9.15 9.15 0 0 1 10.49 21.02L10.32 18.74A6.95 6.95 0 0 1 8.42 17.96L6.69 19.45A9.15 9.15 0 0 1 4.55 17.31L6.04 15.58A6.95 6.95 0 0 1 5.26 13.68L2.98 13.51A9.15 9.15 0 0 1 2.98 10.49L5.26 10.32A6.95 6.95 0 0 1 6.04 8.42L4.55 6.69A9.15 9.15 0 0 1 6.69 4.55L8.42 6.04A6.95 6.95 0 0 1 10.32 5.26Z' })
+          )
+        )
+      )
+    );
     root.appendChild(header);
     root.appendChild(row('5h'));
     root.appendChild(row('7d'));
 
-    const mini = document.createElement('button');
-    mini.type = 'button';
-    mini.className = 'yy-cum-mini-button';
-    mini.innerHTML = `
-      <span class="yy-cum-mini-gauge" aria-hidden="true"><span class="yy-cum-mini-gauge-dot"></span></span>
-      <span class="yy-cum-mini-copy">
-        <span class="yy-cum-mini-line"><span class="yy-cum-mini-label">5h</span><span class="yy-cum-mini-value yy-cum-mini-five">--</span></span>
-        <span class="yy-cum-mini-line secondary"><span class="yy-cum-mini-label">7d</span><span class="yy-cum-mini-value yy-cum-mini-seven">--</span></span>
-      </span>`;
+    const mini = createEl(
+      'button',
+      { type: 'button', className: 'yy-cum-mini-button' },
+      createEl(
+        'span',
+        { className: 'yy-cum-mini-gauge', 'aria-hidden': 'true' },
+        createEl('span', { className: 'yy-cum-mini-gauge-dot' })
+      ),
+      createEl(
+        'span',
+        { className: 'yy-cum-mini-copy' },
+        createEl(
+          'span',
+          { className: 'yy-cum-mini-line' },
+          createEl('span', { className: 'yy-cum-mini-label', textContent: '5h' }),
+          createEl('span', { className: 'yy-cum-mini-value yy-cum-mini-five', textContent: '--' })
+        ),
+        createEl(
+          'span',
+          { className: 'yy-cum-mini-line secondary' },
+          createEl('span', { className: 'yy-cum-mini-label', textContent: '7d' }),
+          createEl('span', { className: 'yy-cum-mini-value yy-cum-mini-seven', textContent: '--' })
+        )
+      )
+    );
     root.appendChild(mini);
 
     settingsPanel = buildSettingsPanel();
