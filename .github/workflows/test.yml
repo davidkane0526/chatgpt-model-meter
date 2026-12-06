@@ -38,6 +38,8 @@ jobs:
             resilience.js \
             claude-usage.js \
             claude-model.js \
+            gemini-usage.js \
+            gemini-model.js \
             README.md
       - name: Upload tested extension
         if: github.event_name != 'pull_request'
