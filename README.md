@@ -1,8 +1,17 @@
-# 模型 · 额度监测 for ChatGPT & Claude v0.10.0-claude-preview
+# 模型 · 额度监测 for ChatGPT / Claude / Gemini v0.11.0-gemini-preview
 
-> 基于 `pfz14/chatgpt-model-meter` v0.7.4 修改。非官方第三方扩展，与 OpenAI 无隶属、合作或官方认可关系。
+> 基于 `pfz14/chatgpt-model-meter` v0.7.4 修改。非官方第三方扩展，与 OpenAI、Anthropic、Google 无隶属、合作或官方认可关系。
 
-在 chatgpt.com 左上角显示 Work / Codex 的 5 小时、7 天剩余额度，并显示请求模型与服务端 STE 遥测报告的模型标识。v0.9.0 新增页面连接保活与“消息发送超时，请重试”自动恢复。
+在 chatgpt.com 左上角显示 Work / Codex 的 5 小时、7 天剩余额度，并显示请求模型与服务端 STE 遥测报告的模型标识。v0.9.0 新增页面连接保活与“消息发送超时，请重试”自动恢复；v0.10.0 新增 claude.ai 预览支持；v0.11.0 新增 gemini.google.com 预览支持。
+
+## v0.11.0（预览）：gemini.google.com 支持
+
+在 gemini.google.com 上复用同一个可拖动面板 / 额度胶囊，显示 Gemini 的 5 小时与 7 天计算额度，以及当前对话模式与套餐信息。
+
+- **额度**：`gemini-usage.js` 仅运行在 `ISOLATED` 世界，先请求同源 `GET [/u/N]/app` 提取页面会话令牌（`SNlM0e`、`cfb2h`、`FdrFJe`），再调用与 Gemini 用量页相同的内部 `batchexecute` RPC `jSf9Qc`（`source-path=/usage`）。解析 5 小时滚动窗口（`periodType = 1`）与 7 天周窗口（`periodType = 2`），优先按显式上限（`row[6]`）计算已用比例，缺失时回退到 `row[1]` 比例，并自动忽略 AI Credits 行（`periodType = 3`），转换成与 `widget.js` 兼容的通用数据结构。不劫持页面 `fetch`。
+- **多账号**：自动跟随 URL 中的 `/u/N` 账号前缀，并在界面行标出非默认账号索引。
+- **模型与刷新**：`gemini-model.js` 读取模式选择器标签（如 Fast / Thinking / Pro）与账号套餐，监测回复生成结束（停止按钮消失）后延迟 2.5 秒触发额度刷新；每 60 秒及页面回到前台也会自动刷新。若中途切换模式选择器，会额外提示 `→ 新模式`。
+- Google Workspace 等不提供用量窗口的账号会在卡片提示无可用额度窗口，不影响其他页面正常使用；`tests/gemini.test.cjs` 提供与实测 `jSf9Qc` 载荷一致的回归测试。
 
 ## v0.10.0（预览）：claude.ai 支持
 
@@ -52,9 +61,9 @@
 4. 选择“加载已解压的扩展程序”。
 5. 选择本目录。
 6. 停用旧版同类扩展，避免重复网络钩子。
-7. 刷新 ChatGPT 页面。
+7. 刷新 ChatGPT / Claude / Gemini 页面。
 
-如果已经加载了旧版开发者扩展，拉取新版本后在 `chrome://extensions/` 中点击一次“重新加载”，然后刷新 ChatGPT 页面即可。
+如果已经加载了旧版开发者扩展，拉取新版本后在 `chrome://extensions/` 中点击一次“重新加载”，然后刷新对应页面即可。
 
 ## 模型标识说明
 
