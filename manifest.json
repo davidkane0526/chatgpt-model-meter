@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "模型 · 额度监测 for ChatGPT / Claude / Gemini",
-  "version": "0.11.0",
-  "description": "在 ChatGPT 网页显示 Work / Codex 额度与模型路由，并提供页面保活和消息发送超时自动恢复；在 claude.ai 与 gemini.google.com 显示 5 小时 / 7 天额度与当前对话模型（预览）。",
+  "name": "模型 · 额度监测 for ChatGPT / Claude / Gemini / Muse",
+  "version": "0.12.2",
+  "description": "在 ChatGPT 网页显示 Work / Codex 额度与模型路由，并提供页面保活和消息发送超时自动恢复；在 claude.ai 与 gemini.google.com 显示 5 小时 / 7 天额度与当前对话模型（预览）；在 muse.ai 显示周额度、额外 tokens 与套餐模型（预览）。",
   "minimum_chrome_version": "111",
   "content_scripts": [
     {
@@ -52,10 +52,32 @@
       ],
       "run_at": "document_idle",
       "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "https://muse.ai/*"
+      ],
+      "js": [
+        "muse-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://muse.ai/*"
+      ],
+      "js": [
+        "widget.js",
+        "muse-usage.js",
+        "muse-model.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
     }
   ],
   "permissions": [
     "storage"
   ],
-  "version_name": "0.11.0-gemini-preview"
+  "version_name": "0.12.2-muse-preview"
 }
