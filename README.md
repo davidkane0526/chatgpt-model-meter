@@ -1,8 +1,18 @@
-# 模型 · 额度监测 for ChatGPT / Claude / Gemini v0.11.0-gemini-preview
+# 模型 · 额度监测 for ChatGPT / Claude / Gemini / Muse v0.12.2-muse-preview
 
-> 基于 `pfz14/chatgpt-model-meter` v0.7.4 修改。非官方第三方扩展，与 OpenAI、Anthropic、Google 无隶属、合作或官方认可关系。
+> 基于 `pfz14/chatgpt-model-meter` v0.7.4 修改。非官方第三方扩展，与 OpenAI、Anthropic、Google、Meta 无隶属、合作或官方认可关系。
 
-在 chatgpt.com 左上角显示 Work / Codex 的 5 小时、7 天剩余额度，并显示请求模型与服务端 STE 遥测报告的模型标识。v0.9.0 新增页面连接保活与“消息发送超时，请重试”自动恢复；v0.10.0 新增 claude.ai 预览支持；v0.11.0 新增 gemini.google.com 预览支持。
+在 chatgpt.com 左上角显示 Work / Codex 的 5 小时、7 天剩余额度，并显示请求模型与服务端 STE 遥测报告的模型标识。v0.9.0 新增页面连接保活与“消息发送超时，请重试”自动恢复；v0.10.0 新增 claude.ai 预览支持；v0.11.0 新增 gemini.google.com 预览支持；v0.12.0 新增 muse.ai 预览支持。
+
+## v0.12.0（预览）：muse.ai 支持
+
+在 muse.ai 上复用同一个可拖动面板 / 额度胶囊，显示 Muse 的周额度、额外 tokens（Additional tokens）与套餐模型。Muse 只有周窗口、没有 5 小时窗口，所以面板两行是 **7d / 额外**，没有额外 tokens 时第二行自动隐藏，缩小胶囊以周额度为主。
+
+- **额度**：muse.ai 没有公开 usage API，用量在 Settings 对话框里由 Next.js server action `fetchSubscriptionAction` 读取。`muse-usage.js` 仅运行在 `ISOLATED` 世界，用浏览器已有的登录 cookie 向同源 `POST /` 发送与 Settings 相同的请求（`next-action` 头 + `[{"includeAgreement":false}]`），解析 React Flight 响应中的 `tier`、`usage.percentUsed`、`usage.resetsAt` 与 `topupBalance/topupTotal`。额外 tokens 优先按官网自己的 `N% used (... tokens left)` 标签计算，缺失时回退到余额/总量比例；它不过期，重置列显示“不过期”。
+- **action ID 自动发现**：该 ID 每次 muse.ai 部署都会变。适配器从页面静态 chunk 中按导出名 `fetchSubscriptionAction` 查找当前 ID（有界扫描：页面 chunk 最多 96 个、引用 chunk 最多 32 个、8 并发、20 秒截止，静态 chunk 不带 cookie），成功后才缓存到 `chrome.storage.local`；HTTP 400/404/409（ID 过期）时重新发现并重试一次，登录过期则明确提示重新登录。`muse-bridge.js`（`MAIN` 世界）还会在页面自己调用该 action 时（例如打开 Settings）把 ID 与订阅响应转交适配器兜底，只看同源带 `next-action` 头的 POST 中形似订阅的响应，不接触对话流量。
+- **模型**：Muse 没有模型选择器，订阅响应也不含模型字段，所以模型行按套餐推断主对话模型（Free → Muse Spark，Power/Maximum → Muse Wonder），悬停提示会注明这是按套餐推断、非逐轮遥测；同时显示套餐名与官网的 tokens-left 文案（如有）。
+- **刷新**：每 60 秒、页面回到前台、点击卡片、以及检测到回复生成结束（停止按钮消失）后延迟 2.5 秒刷新。
+- 以上为 muse.ai 私有接口，字段与 chunk 结构可能随时变化；若自动发现失败，打开一次 Settings 再点击卡片即可让桥接捕获当前 ID。`tests/muse.test.cjs` 用与实测一致的 Flight 响应结构做回归。
 
 ## v0.11.0（预览）：gemini.google.com 支持
 
@@ -61,7 +71,7 @@
 4. 选择“加载已解压的扩展程序”。
 5. 选择本目录。
 6. 停用旧版同类扩展，避免重复网络钩子。
-7. 刷新 ChatGPT / Claude / Gemini 页面。
+7. 刷新 ChatGPT / Claude / Gemini / Muse 页面。
 
 如果已经加载了旧版开发者扩展，拉取新版本后在 `chrome://extensions/` 中点击一次“重新加载”，然后刷新对应页面即可。
 
