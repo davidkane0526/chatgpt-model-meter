@@ -36,7 +36,7 @@
       textColor: '文字颜色', cardColor: '卡片颜色', opacity: '透明度',
       followTheme: '跟随主题', resetPosition: '恢复默认位置', reset: '恢复全部默认', settings: '显示设置',
       minimize: '缩小为信息图标', restore: '恢复面板', drag: '拖动面板', miniRemaining: '剩余额度',
-      usageTitle: 'Work / Codex 剩余额度', usageTitleClaude: 'Claude 剩余额度', usageTitleGemini: 'Gemini 剩余额度', clickRefresh: '点击卡片立即刷新。',
+      usageTitle: 'Work / Codex 剩余额度', usageTitleClaude: 'Claude 剩余额度', usageTitleGemini: 'Gemini 剩余额度', usageTitleMuse: 'Muse 剩余额度', extraLabel: '额外', neverExpires: '不过期', clickRefresh: '点击卡片立即刷新。',
       readError: '暂时读取不到额度', retry: '点击卡片重试。'
     },
     en: {
@@ -45,7 +45,7 @@
       textColor: 'Text color', cardColor: 'Card color', opacity: 'Opacity',
       followTheme: 'Follow theme', resetPosition: 'Reset position', reset: 'Reset all', settings: 'Display settings',
       minimize: 'Minimize to status icon', restore: 'Restore panel', drag: 'Drag panel', miniRemaining: 'remaining',
-      usageTitle: 'Work / Codex remaining quota', usageTitleClaude: 'Claude remaining quota', usageTitleGemini: 'Gemini remaining quota', clickRefresh: 'Click the card to refresh.',
+      usageTitle: 'Work / Codex remaining quota', usageTitleClaude: 'Claude remaining quota', usageTitleGemini: 'Gemini remaining quota', usageTitleMuse: 'Muse remaining quota', extraLabel: 'Extra', neverExpires: 'No expiry', clickRefresh: 'Click the card to refresh.',
       readError: 'Unable to read quota right now', retry: 'Click the card to retry.'
     }
   };
@@ -137,6 +137,7 @@
     const host = typeof location !== 'undefined' ? String(location.hostname || '') : '';
     if (host === 'gemini.google.com') return 'Gemini';
     if (host === 'claude.ai') return 'Claude';
+    if (host === 'muse.ai') return 'Muse';
     return 'Work / Codex';
   }
 
@@ -462,8 +463,12 @@
       )
     );
     root.appendChild(header);
-    root.appendChild(row('5h'));
-    root.appendChild(row('7d'));
+    // Muse meters a weekly window plus optional non-expiring top-up tokens,
+    // so its rows are 7d / Extra instead of 5h / 7d (render() keeps them in
+    // sync once the first payload arrives).
+    const isMuseHost = typeof location !== 'undefined' && location.hostname === 'muse.ai';
+    root.appendChild(row(isMuseHost ? '7d' : '5h'));
+    root.appendChild(row(isMuseHost ? t('extraLabel') : '7d'));
 
     const mini = createEl(
       'button',
@@ -479,13 +484,13 @@
         createEl(
           'span',
           { className: 'yy-cum-mini-line' },
-          createEl('span', { className: 'yy-cum-mini-label', textContent: '5h' }),
+          createEl('span', { className: 'yy-cum-mini-label', textContent: isMuseHost ? '7d' : '5h' }),
           createEl('span', { className: 'yy-cum-mini-value yy-cum-mini-five', textContent: '--' })
         ),
         createEl(
           'span',
           { className: 'yy-cum-mini-line secondary' },
-          createEl('span', { className: 'yy-cum-mini-label', textContent: '7d' }),
+          createEl('span', { className: 'yy-cum-mini-label', textContent: isMuseHost ? t('extraLabel') : '7d' }),
           createEl('span', { className: 'yy-cum-mini-value yy-cum-mini-seven', textContent: '--' })
         )
       )
@@ -680,12 +685,17 @@
     return `${Math.round(remaining)}%`;
   }
 
-  function renderMiniSummary(fiveHour, weekly) {
+  function renderMiniSummary(fiveHour, weekly, labels = ['5h', '7d'], hideSecondary = false) {
     if (!miniButton) return;
     const fiveText = formatMiniPercent(fiveHour);
     const weekText = formatMiniPercent(weekly);
     if (miniFiveHour) miniFiveHour.textContent = fiveText;
     if (miniWeekly) miniWeekly.textContent = weekText;
+    const miniLabels = miniButton.querySelectorAll('.yy-cum-mini-label');
+    if (miniLabels[0]) miniLabels[0].textContent = labels[0];
+    if (miniLabels[1]) miniLabels[1].textContent = labels[1];
+    const secondaryLine = miniWeekly?.closest('.yy-cum-mini-line');
+    if (secondaryLine) secondaryLine.style.display = hideSecondary ? 'none' : '';
 
     const fiveRemaining = remainingPercent(fiveHour);
     if (miniGauge) {
@@ -695,27 +705,60 @@
       if (level) miniGauge.style.setProperty('--yy-mini-color', level); else miniGauge.style.removeProperty('--yy-mini-color');
     }
 
-    const details = [`5h ${fiveText}`, `7d ${weekText}`].join(' · ');
+    const details = (hideSecondary
+      ? [`${labels[0]} ${fiveText}`]
+      : [`${labels[0]} ${fiveText}`, `${labels[1]} ${weekText}`]).join(' · ');
     miniButton.title = `${details} ${t('miniRemaining')} · ${t('restore')}`;
     miniButton.setAttribute('aria-label', `${details} ${t('miniRemaining')}. ${t('restore')}`);
+  }
+
+  function setRowLabel(rowEl, label) {
+    const labelEl = rowEl?.querySelector('.yy-cum-label');
+    if (labelEl) labelEl.textContent = label;
   }
 
   function render() {
     if (!widget || !fiveHourValue || !weeklyValue) return;
     const { fiveHour, weekly } = classifyRateLimitWindows(payload?.rate_limit);
-    renderMiniSummary(fiveHour, weekly);
-    setRow(fiveHourValue, fiveHour, true);
-    setRow(weeklyValue, weekly, false);
+    // Before the first payload lands, fall back to the host so the Muse
+    // loading state already shows 7d / Extra instead of flashing 5h / 7d.
+    const isMuseSite = payload ? payload.site === 'muse'
+      : typeof location !== 'undefined' && location.hostname === 'muse.ai';
+    if (isMuseSite) {
+      // Muse: one weekly window + optional non-expiring top-up tokens.
+      const topupWindow = payload?.muse?.topup_window || null;
+      renderMiniSummary(weekly, topupWindow, ['7d', t('extraLabel')], !topupWindow);
+      fiveHourValue.style.display = '';
+      setRowLabel(fiveHourValue, '7d');
+      setRow(fiveHourValue, weekly, false);
+      weeklyValue.style.display = topupWindow ? '' : 'none';
+      if (topupWindow) {
+        setRowLabel(weeklyValue, t('extraLabel'));
+        setRow(weeklyValue, topupWindow, false);
+        const resetEl = weeklyValue.querySelector('.yy-cum-reset');
+        if (resetEl) resetEl.textContent = t('neverExpires');
+      }
+    } else {
+      renderMiniSummary(fiveHour, weekly);
+      fiveHourValue.style.display = '';
+      weeklyValue.style.display = '';
+      setRowLabel(fiveHourValue, '5h');
+      setRowLabel(weeklyValue, '7d');
+      setRow(fiveHourValue, fiveHour, true);
+      setRow(weeklyValue, weekly, false);
+    }
     widget.classList.toggle('yy-cum-error', Boolean(lastError && !payload));
     if (payload) {
       widget.classList.remove('yy-cum-loading');
       const plan = payload.plan_type ? ` · ${payload.plan_type}` : '';
       const titleKey = payload.site === 'claude' ? 'usageTitleClaude'
-        : payload.site === 'gemini' ? 'usageTitleGemini' : 'usageTitle';
+        : payload.site === 'gemini' ? 'usageTitleGemini'
+        : payload.site === 'muse' ? 'usageTitleMuse' : 'usageTitle';
       const titleEl = widget.querySelector?.('.yy-cum-title');
       if (titleEl) {
         titleEl.textContent = payload.site === 'gemini' ? 'Gemini'
-          : payload.site === 'claude' ? 'Claude' : 'Work / Codex';
+          : payload.site === 'claude' ? 'Claude'
+          : payload.site === 'muse' ? 'Muse' : 'Work / Codex';
       }
       widget.title = `${t(titleKey)}${plan}. ${t('clickRefresh')}`;
     } else if (lastError) widget.title = `${t('readError')}: ${lastError}\n${t('retry')}`;
