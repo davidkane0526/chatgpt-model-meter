@@ -40,6 +40,9 @@ jobs:
             claude-model.js \
             gemini-usage.js \
             gemini-model.js \
+          muse-bridge.js \
+          muse-usage.js \
+          muse-model.js \
             README.md
       - name: Upload tested extension
         if: github.event_name != 'pull_request'
